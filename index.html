@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Top 4 Scanner — Angel One Feed</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b1017" />
+  <style>
+    :root {
+      --bg: #0b1017;
+      --card: #131b26;
+      --card-2: #192433;
+      --border: #263549;
+      --text: #e6edf5;
+      --muted: #8fa3ba;
+      --buy: #16a34a;
+      --buy-bg: rgba(22, 163, 74, 0.14);
+      --sell: #ef4444;
+      --sell-bg: rgba(239, 68, 68, 0.14);
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.78rem; color: var(--muted); }
+    input, select, button {
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: #06131d;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      align-self: end;
+    }
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .col {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .col h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pick {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .pick:last-child { margin-bottom: 0; }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .sym { font-weight: 700; font-size: 1rem; }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+    .badge.buy { background: var(--buy-bg); color: #4ade80; }
+    .badge.sell { background: var(--sell-bg); color: #f87171; }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+    .levels div {
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 5px 4px;
+    }
+    .levels span { display: block; color: var(--muted); font-size: 0.68rem; }
+    .err {
+      background: var(--sell-bg);
+      border: 1px solid var(--sell);
+      color: #fca5a5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Top 4 Scanner</h1>
+    <div class="sub">Live feed from Angel One SmartAPI · Execute orders manually on Groww</div>
+
+    <div class="controls">
+      <label>
+        Backend Base URL
+        <input id="baseUrl" type="text" value="https://your-backend.onrender.com" />
+      </label>
+      <label>
+        Mode
+        <select id="mode">
+          <option value="intraday">Intraday</option>
+          <option value="swing">Swing</option>
+        </select>
+      </label>
+      <label>
+        Price Split (₹)
+        <input id="priceSplit" type="number" value="500" min="1" step="50" />
+      </label>
+      <button id="refreshBtn" type="button">Scan Now</button>
+    </div>
+
+    <div id="errorBox" class="err" style="display:none;"></div>
+    <div class="status" id="statusBar">Waiting for scan...</div>
+
+    <div class="grid">
+      <section class="col">
+        <h2><span>Low-Price Top 4 Buy</span><span class="badge buy">BUY</span></h2>
+        <div id="lowBuy"></div>
+      </section>
+      <section class="col">
+        <h2><span>High-Price Top 4 Buy</span><span class="badge buy">BUY</span></h2>
+        <div id="highBuy"></div>
+      </section>
+      <section class="col">
+        <h2><span>Top 4 Sell</span><span class="badge sell">SELL</span></h2>
+        <div id="topSell"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function renderList(elId, items) {
+      const el = $(elId);
+      if (!items || !items.length) {
+        el.innerHTML = '<div class="sub">No setups in this bucket.</div>';
+        return;
+      }
+      el.innerHTML = items.map((item) => {
+        const isBuy = item.side === "BUY";
+        const sign = item.pct >= 0 ? "+" : "";
+        return `
+          <div class="pick">
+            <div class="top-row">
+              <span class="sym">${item.symbol}</span>
+              <span class="badge ${isBuy ? "buy" : "sell"}">${item.whenTag || item.side}</span>
+            </div>
+            <div class="meta">
+              <span>LTP ₹${item.ltp} (${sign}${item.pct}%)</span>
+              <span>Score ${item.score}</span>
+            </div>
+            <div class="levels">
+              <div><span>Trigger</span>₹${item.trigger}</div>
+              <div><span>SL</span>₹${item.sl}</div>
+              <div><span>TP1</span>₹${item.tp1}</div>
+              <div><span>TP2</span>₹${item.tp2}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadScanner() {
+      const base = $("baseUrl").value.trim().replace(/\/+$/, "");
+      const mode = $("mode").value;
+      const split = $("priceSplit").value || 500;
+      const url = `${base}/api/live-top4?mode=${encodeURIComponent(mode)}&price_split=${encodeURIComponent(split)}`;
+
+      $("errorBox").style.display = "none";
+      $("statusBar").textContent = "Scanning via Angel One...";
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        renderList("lowBuy", data.low_price_top4_buy);
+        renderList("highBuy", data.high_price_top4_buy);
+        renderList("topSell", data.top4_sell);
+
+        $("statusBar").textContent =
+          `Source: ${data.source} · Mode: ${data.mode} · Split: ₹${data.price_split} · Scanned: ${data.scanned_stocks} stocks · Updated: ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        $("errorBox").textContent = `Could not reach backend (${url}): ${err.message}`;
+        $("errorBox").style.display = "block";
+        $("statusBar").textContent = "Scan failed.";
+      }
+    }
+
+    $("refreshBtn").addEventListener("click", loadScanner);
+    $("mode").addEventListener("change", loadScanner);
+    loadScanner();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js");
+    }
+  </script>
+</body>
+</html>
